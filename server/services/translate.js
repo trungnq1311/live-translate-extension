@@ -7,6 +7,19 @@
 
 import { TranslationServiceClient } from '@google-cloud/translate';
 import { translateWithDeepL, isDeepLSupported, batchTranslateWithDeepL } from './deepl.js';
+import { writeFileSync, existsSync } from 'fs';
+import { join } from 'path';
+
+// Handle base64-encoded Google credentials for Railway deployment
+if (process.env.GOOGLE_CREDENTIALS_BASE64 && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    const credentialsPath = join(process.cwd(), 'google-credentials.json');
+    if (!existsSync(credentialsPath)) {
+        const credentials = Buffer.from(process.env.GOOGLE_CREDENTIALS_BASE64, 'base64').toString('utf-8');
+        writeFileSync(credentialsPath, credentials);
+        console.log('[Translate] Google credentials decoded from GOOGLE_CREDENTIALS_BASE64');
+    }
+    process.env.GOOGLE_APPLICATION_CREDENTIALS = credentialsPath;
+}
 
 let googleClient = null;
 
