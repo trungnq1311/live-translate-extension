@@ -7,7 +7,17 @@ import Stripe from 'stripe';
 import pool from '../db/pool.js';
 import { TIERS, getTierByPriceId } from '../config/tiers.js';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+// Lazy-load Stripe client to avoid crash when env var not set during build
+let _stripe = null;
+function getStripe() {
+  if (!_stripe) {
+    if (!process.env.STRIPE_SECRET_KEY) {
+      throw new Error('STRIPE_SECRET_KEY environment variable is not set');
+    }
+    _stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  }
+  return _stripe;
+}
 
 /**
  * Create a Stripe Checkout session for subscription upgrade
@@ -35,7 +45,7 @@ export async function createCheckoutSession(userId, tier) {
 
   let customerId = user.stripe_customer_id;
   if (!customerId) {
-    const customer = await stripe.customers.create({
+    const customer = await getStripe().customers.create({
       email: user.email,
       metadata: { userId },
     });
@@ -47,7 +57,7 @@ export async function createCheckoutSession(userId, tier) {
     );
   }
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await getStripe().checkout.sessions.create({
     customer: customerId,
     payment_method_types: ['card'],
     line_items: [{
@@ -76,7 +86,7 @@ export async function createPortalSession(stripeCustomerId) {
     throw new Error('No Stripe customer ID');
   }
 
-  const session = await stripe.billingPortal.sessions.create({
+  const session = await getStripe().billingPortal.sessions.create({
     customer: stripeCustomerId,
     return_url: `${process.env.DASHBOARD_URL}/settings`,
   });
@@ -93,7 +103,7 @@ export async function handleWebhook(payload, signature) {
   let event;
 
   try {
-    event = stripe.webhooks.constructEvent(
+    event = getStripe().webhooks.constructEvent(
       payload,
       signature,
       process.env.STRIPE_WEBHOOK_SECRET
