@@ -1,8 +1,8 @@
 [build]
-builder = "nixpacks"
+builder = "railpack"
 
 [deploy]
-startCommand = "node server.js"
+startCommand = "npm start"
 healthcheckPath = "/health"
 healthcheckTimeout = 100
 restartPolicyType = "on_failure"
