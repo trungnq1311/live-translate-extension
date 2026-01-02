@@ -1,0 +1,31 @@
+{
+  "name": "iris-server",
+  "version": "1.0.0",
+  "description": "Iris - Your Personal Translator: Real-time audio translation server with Deepgram STT and Google Cloud Translation",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@deepgram/sdk": "^3.9.0",
+    "@google-cloud/translate": "^8.5.0",
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "jwks-rsa": "^3.2.0",
+    "pg": "^8.13.1",
+    "stripe": "^20.1.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
