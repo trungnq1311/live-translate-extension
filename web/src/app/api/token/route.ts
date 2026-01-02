@@ -1,7 +1,5 @@
-import { Auth0Client } from '@auth0/nextjs-auth0/server';
+import { auth0 } from '@/lib/auth0';
 import { NextResponse } from 'next/server';
-
-const auth0 = new Auth0Client();
 
 export async function GET() {
   try {

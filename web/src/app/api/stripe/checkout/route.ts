@@ -1,9 +1,8 @@
 import Stripe from 'stripe';
-import { Auth0Client } from '@auth0/nextjs-auth0/server';
+import { auth0 } from '@/lib/auth0';
 import { NextResponse } from 'next/server';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-const auth0 = new Auth0Client();
 
 export async function POST(request: Request) {
   try {
@@ -43,8 +42,8 @@ export async function POST(request: Request) {
         },
       ],
       mode: 'subscription',
-      success_url: `${process.env.AUTH0_BASE_URL}/dashboard?upgraded=true`,
-      cancel_url: `${process.env.AUTH0_BASE_URL}/pricing`,
+      success_url: `${process.env.APP_BASE_URL}/dashboard?upgraded=true`,
+      cancel_url: `${process.env.APP_BASE_URL}/pricing`,
       customer_email: session.user.email as string,
       metadata: {
         auth0Id: session.user.sub as string,

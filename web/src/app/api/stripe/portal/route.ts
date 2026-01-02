@@ -1,9 +1,8 @@
 import Stripe from 'stripe';
-import { Auth0Client } from '@auth0/nextjs-auth0/server';
+import { auth0 } from '@/lib/auth0';
 import { NextResponse } from 'next/server';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-const auth0 = new Auth0Client();
 
 export async function GET() {
   try {
@@ -37,7 +36,7 @@ export async function GET() {
     // Create portal session
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: userData.stripe_customer_id,
-      return_url: `${process.env.AUTH0_BASE_URL}/settings`,
+      return_url: `${process.env.APP_BASE_URL}/settings`,
     });
 
     return NextResponse.json({ url: portalSession.url });
