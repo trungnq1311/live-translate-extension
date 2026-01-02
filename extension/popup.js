@@ -3,7 +3,7 @@
  */
 
 // Configuration
-const DASHBOARD_URL = 'https://iris-translate.vercel.app';
+const DASHBOARD_URL = 'https://iris-app-translate.vercel.app/';
 const API_URL = 'https://iris-app.up.railway.app'; // Update after deployment
 const WS_URL = 'wss://iris-app.up.railway.app/ws'; // Update after deployment
 
