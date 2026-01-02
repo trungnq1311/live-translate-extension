@@ -18,11 +18,33 @@ export async function GET() {
     });
 
     if (!apiResponse.ok) {
-      // If user doesn't exist in backend yet, return basic info
+      // User doesn't exist in backend - create via /auth/auth0
+      const createResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/auth0`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          auth0Id: session.user.sub,
+          email: session.user.email,
+        }),
+      });
+
+      if (!createResponse.ok) {
+        console.error('[API] Failed to create user in backend');
+        return NextResponse.json({
+          email: session.user.email,
+          tier: 'free',
+          target_language: 'en',
+        });
+      }
+
+      const createdData = await createResponse.json();
       return NextResponse.json({
-        email: session.user.email,
-        tier: 'free',
-        target_language: 'en',
+        id: createdData.user.id,
+        email: createdData.user.email,
+        tier: createdData.user.tier,
+        target_language: createdData.user.targetLanguage,
       });
     }
 

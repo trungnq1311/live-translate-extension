@@ -242,6 +242,31 @@ body {
     font-size: 12px;
 }
 
+.user-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.user-actions .divider {
+    color: #ccc;
+    font-size: 10px;
+    margin: 0;
+}
+
+.user-actions .divider::before,
+.user-actions .divider::after {
+    display: none;
+}
+
+.logout-link {
+    color: #999 !important;
+}
+
+.logout-link:hover {
+    color: #c53030 !important;
+}
+
 /* Usage Meter */
 .usage-meter {
     margin-bottom: 20px;

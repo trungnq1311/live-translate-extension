@@ -88,6 +88,26 @@ function DashboardContent() {
     );
   }
 
+  function handleLogout(e: React.MouseEvent) {
+    e.preventDefault();
+    const extensionId = process.env.NEXT_PUBLIC_EXTENSION_ID;
+
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage && extensionId) {
+      try {
+        chrome.runtime.sendMessage(extensionId, { type: 'LOGOUT' }, () => {
+          window.location.href = '/auth/logout';
+        });
+        setTimeout(() => {
+          window.location.href = '/auth/logout';
+        }, 500);
+      } catch {
+        window.location.href = '/auth/logout';
+      }
+    } else {
+      window.location.href = '/auth/logout';
+    }
+  }
+
   const usagePercentage = usage ? Math.min(100, (usage.minutesUsed / usage.limit) * 100) : 0;
   const tierColors: Record<string, string> = {
     free: 'bg-gray-500',
@@ -113,6 +133,7 @@ function DashboardContent() {
               </Link>
               <a
                 href="/auth/logout"
+                onClick={handleLogout}
                 className="text-gray-300 hover:text-white transition"
               >
                 Logout

@@ -232,6 +232,19 @@ chrome.runtime.onMessageExternal.addListener(
                 });
                 break;
 
+            case 'LOGOUT':
+                // Clear auth data when user logs out from dashboard
+                chrome.storage.local.remove(['authToken', 'user'], () => {
+                    console.log('[Background] Auth cleared from dashboard logout');
+                    sendResponse({ success: true });
+
+                    // Notify popup if open
+                    chrome.runtime.sendMessage({ type: 'AUTH_UPDATED' }).catch(() => {
+                        // Popup not open, ignore
+                    });
+                });
+                break;
+
             default:
                 sendResponse({ success: false, error: 'Unknown message type' });
         }

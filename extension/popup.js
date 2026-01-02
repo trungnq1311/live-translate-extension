@@ -290,6 +290,7 @@ async function handleLogout() {
 dashboardLoginBtn.addEventListener('click', () => openDashboard('/api/auth/login'));
 openSignupLink.addEventListener('click', (e) => { e.preventDefault(); openDashboard('/api/auth/login'); });
 openDashboardLink.addEventListener('click', (e) => { e.preventDefault(); openDashboard('/dashboard'); });
+document.getElementById('logout-btn').addEventListener('click', (e) => { e.preventDefault(); handleLogout(); });
 toggleCaptureBtn.addEventListener('click', toggleCapture);
 targetLanguageSelect.addEventListener('change', handleLanguageChange);
 

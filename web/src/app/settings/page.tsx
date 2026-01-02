@@ -153,6 +153,29 @@ export default function Settings() {
     }
   }
 
+  function handleLogout(e: React.MouseEvent) {
+    e.preventDefault();
+    const extensionId = process.env.NEXT_PUBLIC_EXTENSION_ID;
+
+    // Notify extension to clear auth
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage && extensionId) {
+      try {
+        chrome.runtime.sendMessage(extensionId, { type: 'LOGOUT' }, () => {
+          // Continue to logout regardless of response
+          window.location.href = '/auth/logout';
+        });
+        // Timeout fallback in case extension doesn't respond
+        setTimeout(() => {
+          window.location.href = '/auth/logout';
+        }, 500);
+      } catch {
+        window.location.href = '/auth/logout';
+      }
+    } else {
+      window.location.href = '/auth/logout';
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
@@ -195,6 +218,7 @@ export default function Settings() {
               </Link>
               <a
                 href="/auth/logout"
+                onClick={handleLogout}
                 className="text-gray-300 hover:text-white transition"
               >
                 Logout
@@ -331,6 +355,7 @@ export default function Settings() {
             <div className="pt-4 border-t border-white/10">
               <a
                 href="/auth/logout"
+                onClick={handleLogout}
                 className="text-red-400 hover:text-red-300 transition"
               >
                 Sign out
