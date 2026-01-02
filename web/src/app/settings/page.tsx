@@ -1,6 +1,5 @@
 'use client';
 
-import { useUser } from '@auth0/nextjs-auth0';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 
@@ -24,29 +23,43 @@ const languages = [
 
 type ExtensionStatus = 'checking' | 'connected' | 'not-installed';
 
+interface User {
+  email?: string;
+  target_language?: string;
+  tier?: string;
+}
+
 export default function Settings() {
-  const { user, isLoading } = useUser();
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [targetLanguage, setTargetLanguage] = useState('en');
   const [saving, setSaving] = useState(false);
   const [extensionStatus, setExtensionStatus] = useState<ExtensionStatus>('checking');
   const [userTier, setUserTier] = useState<string | null>(null);
 
   useEffect(() => {
-    async function fetchSettings() {
+    async function fetchUser() {
       try {
         const res = await fetch('/api/user');
         if (res.ok) {
           const data = await res.json();
-          setTargetLanguage(data.target_language || 'en');
-          setUserTier(data.tier);
+          if (data.email) {
+            setUser(data);
+            setTargetLanguage(data.target_language || 'en');
+            setUserTier(data.tier);
+          }
         }
       } catch (error) {
-        console.error('Failed to fetch settings:', error);
+        console.error('Failed to fetch user:', error);
+      } finally {
+        setIsLoading(false);
       }
     }
+    fetchUser();
+  }, []);
 
+  useEffect(() => {
     if (user) {
-      fetchSettings();
       checkExtension();
     }
   }, [user]);
@@ -154,7 +167,7 @@ export default function Settings() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">Please log in</h1>
           <a
-            href="/api/auth/login"
+            href="/auth/login"
             className="px-6 py-3 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white rounded-lg font-medium"
           >
             Log In
@@ -181,7 +194,7 @@ export default function Settings() {
                 Dashboard
               </Link>
               <a
-                href="/api/auth/logout"
+                href="/auth/logout"
                 className="text-gray-300 hover:text-white transition"
               >
                 Logout
@@ -317,7 +330,7 @@ export default function Settings() {
 
             <div className="pt-4 border-t border-white/10">
               <a
-                href="/api/auth/logout"
+                href="/auth/logout"
                 className="text-red-400 hover:text-red-300 transition"
               >
                 Sign out

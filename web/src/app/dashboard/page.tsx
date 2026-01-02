@@ -1,8 +1,7 @@
 'use client';
 
-import { useUser } from '@auth0/nextjs-auth0';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 interface Usage {
@@ -11,11 +10,34 @@ interface Usage {
   tier: string;
 }
 
-export default function Dashboard() {
-  const { user, isLoading } = useUser();
+interface User {
+  name?: string;
+  email?: string;
+}
+
+function DashboardContent() {
   const searchParams = useSearchParams();
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [showUpgradeSuccess, setShowUpgradeSuccess] = useState(false);
+
+  useEffect(() => {
+    async function fetchUser() {
+      try {
+        const res = await fetch('/api/user');
+        if (res.ok) {
+          const data = await res.json();
+          setUser(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch user:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchUser();
+  }, []);
 
   useEffect(() => {
     if (searchParams.get('upgraded') === 'true') {
@@ -56,7 +78,7 @@ export default function Dashboard() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">Please log in</h1>
           <a
-            href="/api/auth/login"
+            href="/auth/login"
             className="px-6 py-3 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white rounded-lg font-medium"
           >
             Log In
@@ -90,7 +112,7 @@ export default function Dashboard() {
                 Settings
               </Link>
               <a
-                href="/api/auth/logout"
+                href="/auth/logout"
                 className="text-gray-300 hover:text-white transition"
               >
                 Logout
@@ -145,7 +167,7 @@ export default function Dashboard() {
               </div>
               {usagePercentage > 80 && (
                 <p className="text-amber-400 text-sm mt-3">
-                  ⚠️ You're running low on translation time. Consider upgrading!
+                  ⚠️ You&apos;re running low on translation time. Consider upgrading!
                 </p>
               )}
             </>
@@ -186,5 +208,17 @@ export default function Dashboard() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    }>
+      <DashboardContent />
+    </Suspense>
   );
 }

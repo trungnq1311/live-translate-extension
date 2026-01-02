@@ -1,10 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useUser } from '@auth0/nextjs-auth0';
+import { useEffect, useState } from 'react';
 
 export default function Home() {
-  const { user, isLoading } = useUser();
+  const [user, setUser] = useState<{ email?: string } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function checkUser() {
+      try {
+        const res = await fetch('/api/user');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.email) setUser(data);
+        }
+      } catch {
+        // Not logged in
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    checkUser();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
@@ -33,7 +51,7 @@ export default function Home() {
                 </Link>
               ) : (
                 <a
-                  href="/api/auth/login"
+                  href="/auth/login"
                   className="px-4 py-2 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white rounded-lg font-medium hover:opacity-90 transition"
                 >
                   Get Started
@@ -66,7 +84,7 @@ export default function Home() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
-              href="/api/auth/login"
+              href="/auth/login"
               className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white rounded-xl font-semibold text-lg hover:opacity-90 transition shadow-lg shadow-purple-500/25"
             >
               Start Free — 3 Hours/Month

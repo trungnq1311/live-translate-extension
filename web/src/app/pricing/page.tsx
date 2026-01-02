@@ -1,8 +1,7 @@
 'use client';
 
-import { useUser } from '@auth0/nextjs-auth0';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const tiers = [
   {
@@ -53,12 +52,30 @@ const tiers = [
 ];
 
 export default function Pricing() {
-  const { user, isLoading } = useUser();
+  const [user, setUser] = useState<{ email?: string } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [loadingTier, setLoadingTier] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function checkUser() {
+      try {
+        const res = await fetch('/api/user');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.email) setUser(data);
+        }
+      } catch {
+        // Not logged in
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    checkUser();
+  }, []);
 
   async function handleUpgrade(tier: string) {
     if (!user) {
-      window.location.href = '/api/auth/login';
+      window.location.href = '/auth/login';
       return;
     }
 
@@ -108,7 +125,7 @@ export default function Pricing() {
                 </Link>
               ) : (
                 <a
-                  href="/api/auth/login"
+                  href="/auth/login"
                   className="px-4 py-2 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white rounded-lg font-medium hover:opacity-90 transition"
                 >
                   Get Started
