@@ -19,28 +19,33 @@ function getCurrentMonth() {
 export async function getUserUsage(userId) {
     const month = getCurrentMonth();
 
-    // Get user tier
-    const userResult = await query('SELECT tier FROM users WHERE id = $1', [userId]);
-    if (userResult.rows.length === 0) {
-        throw new Error('User not found');
+    try {
+        // Get user tier
+        const userResult = await query('SELECT tier FROM users WHERE id = $1', [userId]);
+        if (userResult.rows.length === 0) {
+            throw new Error('User not found');
+        }
+
+        const tier = userResult.rows[0].tier;
+        const limit = tier === 'paid' ? Infinity : FREE_TIER_MINUTES;
+
+        // Get current usage
+        const usageResult = await query(
+            'SELECT minutes_used FROM usage WHERE user_id = $1 AND month = $2',
+            [userId, month]
+        );
+
+        const minutesUsed = usageResult.rows.length > 0 ? usageResult.rows[0].minutes_used : 0;
+
+        return {
+            minutesUsed,
+            limit,
+            remaining: Math.max(0, limit - minutesUsed),
+        };
+    } catch (error) {
+        console.error('[Usage] Error fetching user usage:', error.message);
+        throw error;
     }
-
-    const tier = userResult.rows[0].tier;
-    const limit = tier === 'paid' ? Infinity : FREE_TIER_MINUTES;
-
-    // Get current usage
-    const usageResult = await query(
-        'SELECT minutes_used FROM usage WHERE user_id = $1 AND month = $2',
-        [userId, month]
-    );
-
-    const minutesUsed = usageResult.rows.length > 0 ? usageResult.rows[0].minutes_used : 0;
-
-    return {
-        minutesUsed,
-        limit,
-        remaining: Math.max(0, limit - minutesUsed),
-    };
 }
 
 /**
@@ -49,8 +54,13 @@ export async function getUserUsage(userId) {
  * @returns {Promise<boolean>}
  */
 export async function hasQuota(userId) {
-    const usage = await getUserUsage(userId);
-    return usage.remaining > 0;
+    try {
+        const usage = await getUserUsage(userId);
+        return usage.remaining > 0;
+    } catch (error) {
+        console.error('[Usage] Error checking quota, denying access:', error.message);
+        return false;
+    }
 }
 
 /**

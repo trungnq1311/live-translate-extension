@@ -36,46 +36,18 @@ async function verifyToken(token) {
 export async function handleConnection(ws, req) {
     console.log('[WS] New connection attempt');
 
-    // Extract token from query string
-    const url = new URL(req.url, `http://${req.headers.host}`);
-    const token = url.searchParams.get('token');
-
-    if (!token) {
-        ws.close(4001, 'Missing authentication token');
-        return;
-    }
-
-    let user;
-    try {
-        user = await verifyToken(token);
-        console.log(`[WS] Authenticated user: ${user.email}`);
-    } catch (error) {
-        ws.close(4002, 'Invalid authentication token');
-        return;
-    }
-
-    // Check quota
-    const hasRemainingQuota = await hasQuota(user.id);
-    if (!hasRemainingQuota) {
-        ws.send(JSON.stringify({ type: 'error', code: 'QUOTA_EXCEEDED', message: 'Monthly quota exceeded' }));
-        ws.close(4003, 'Quota exceeded');
-        return;
-    }
-
-    // Initialize session state
+    // Initialize session state (without user until auth)
     const sessionState = {
-        user,
+        user: null,
         deepgramConnection: null,
         sessionId: null,
         startTime: null,
         minuteTracker: null,
         isPaused: false,
         detectedLanguage: null,
+        awaitingAuth: true,
     };
     sessions.set(ws, sessionState);
-
-    // Send ready confirmation
-    ws.send(JSON.stringify({ type: 'ready', targetLanguage: user.target_language }));
 
     // Handle incoming messages
     ws.on('message', async (data, isBinary) => {
@@ -95,10 +67,12 @@ export async function handleConnection(ws, req) {
             return;
         }
 
-        // Handle audio data (binary)
-        if (state.deepgramConnection && !state.isPaused) {
+        // Handle audio data (binary) - only if authenticated
+        if (!state.awaitingAuth && state.deepgramConnection && !state.isPaused) {
             console.log('[WS] Sending audio data to Deepgram, bytes:', data.length);
             state.deepgramConnection.send(data);
+        } else if (state.awaitingAuth) {
+            console.log('[WS] Audio received but not authenticated yet');
         } else {
             console.log('[WS] Audio received but NOT sent - deepgramConnection:', !!state.deepgramConnection, 'isPaused:', state.isPaused);
         }
@@ -120,6 +94,37 @@ export async function handleConnection(ws, req) {
  */
 async function handleControlMessage(ws, state, message) {
     switch (message.type) {
+        case 'auth':
+            // Authenticate via token in first message (not URL)
+            if (state.user) {
+                console.log('[WS] Already authenticated');
+                return;
+            }
+            if (!message.token) {
+                ws.send(JSON.stringify({ type: 'error', code: 'MISSING_TOKEN', message: 'No token provided' }));
+                ws.close(4001, 'Missing authentication token');
+                return;
+            }
+            try {
+                state.user = await verifyToken(message.token);
+                console.log(`[WS] Authenticated user: ${state.user.email}`);
+            } catch (error) {
+                ws.send(JSON.stringify({ type: 'error', code: 'INVALID_TOKEN', message: 'Invalid token' }));
+                ws.close(4002, 'Invalid authentication token');
+                return;
+            }
+            // Check quota after authentication
+            const hasRemainingQuota = await hasQuota(state.user.id);
+            if (!hasRemainingQuota) {
+                ws.send(JSON.stringify({ type: 'error', code: 'QUOTA_EXCEEDED', message: 'Monthly quota exceeded' }));
+                ws.close(4003, 'Quota exceeded');
+                return;
+            }
+            state.awaitingAuth = false;
+            // Send ready confirmation
+            ws.send(JSON.stringify({ type: 'ready', targetLanguage: state.user.target_language }));
+            break;
+
         case 'start':
             await startStreaming(ws, state);
             break;
@@ -154,6 +159,10 @@ async function handleControlMessage(ws, state, message) {
  * Start audio streaming and transcription
  */
 async function startStreaming(ws, state) {
+    if (!state.user) {
+        ws.send(JSON.stringify({ type: 'error', code: 'NOT_AUTHENTICATED', message: 'Not authenticated' }));
+        return;
+    }
     if (state.deepgramConnection) {
         console.log('[WS] Already streaming');
         return;

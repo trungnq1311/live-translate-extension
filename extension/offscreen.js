@@ -80,12 +80,13 @@ async function startCapture(streamId, tabId, token, serverUrl) {
  */
 async function connectWebSocket(serverUrl, token) {
     return new Promise((resolve, reject) => {
-        const wsUrl = `${serverUrl}?token=${encodeURIComponent(token)}`;
+        const wsUrl = serverUrl;  // No token in URL
         websocket = new WebSocket(wsUrl);
 
         websocket.onopen = () => {
             console.log('[Offscreen] WebSocket connected, readyState:', websocket.readyState);
-            // Don't send start here - wait for 'ready' message first
+            // Send auth token as first message after connect
+            websocket.send(JSON.stringify({ type: 'auth', token }));
         };
 
         websocket.onmessage = async (event) => {
@@ -132,6 +133,26 @@ async function handleServerMessage(message) {
     switch (message.type) {
         case 'ready':
             console.log('[Offscreen] Server ready, target language:', message.targetLanguage);
+            break;
+
+        case 'error':
+            console.error('[Offscreen] Server error:', message.code, message.message);
+            if (message.code === 'INVALID_TOKEN' || message.code === 'MISSING_TOKEN') {
+                await chrome.runtime.sendMessage({
+                    type: 'ERROR',
+                    code: 'AUTH_FAILED',
+                    error: 'Authentication failed. Please log in again.',
+                });
+                await stopCapture();
+            }
+            await chrome.runtime.sendMessage({
+                type: 'ERROR',
+                code: message.code,
+                error: message.message,
+            });
+            if (message.code === 'QUOTA_EXCEEDED') {
+                await stopCapture();
+            }
             break;
 
         case 'streaming':

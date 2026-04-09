@@ -287,8 +287,8 @@ async function handleLogout() {
 }
 
 // Event Listeners
-dashboardLoginBtn.addEventListener('click', () => openDashboard('/api/auth/login'));
-openSignupLink.addEventListener('click', (e) => { e.preventDefault(); openDashboard('/api/auth/login'); });
+dashboardLoginBtn.addEventListener('click', () => openDashboard('/auth/login'));
+openSignupLink.addEventListener('click', (e) => { e.preventDefault(); openDashboard('/auth/login'); });
 openDashboardLink.addEventListener('click', (e) => { e.preventDefault(); openDashboard('/dashboard'); });
 document.getElementById('logout-btn').addEventListener('click', (e) => { e.preventDefault(); handleLogout(); });
 toggleCaptureBtn.addEventListener('click', toggleCapture);

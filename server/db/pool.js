@@ -22,14 +22,19 @@ pool.on('error', (err) => {
  */
 export async function query(text, params) {
     const start = Date.now();
-    const result = await pool.query(text, params);
-    const duration = Date.now() - start;
+    try {
+        const result = await pool.query(text, params);
+        const duration = Date.now() - start;
 
-    if (process.env.NODE_ENV === 'development') {
-        console.log('Executed query', { text: text.substring(0, 50), duration, rows: result.rowCount });
+        if (process.env.NODE_ENV === 'development') {
+            console.log('Executed query', { text: text.substring(0, 50), duration, rows: result.rowCount });
+        }
+
+        return result;
+    } catch (error) {
+        console.error('Query error:', { text: text.substring(0, 50), error: error.message });
+        throw error;
     }
-
-    return result;
 }
 
 /**
